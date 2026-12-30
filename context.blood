@@ -1,0 +1,71 @@
+namespace bloodimgui
+
+pub struct Context {
+    x: i32
+    y: i32
+    down: bool
+    pressed: bool
+    released: bool
+    active: i32
+}
+
+pub fn context() -> Context {
+    Context { x: 0, y: 0, down: false, pressed: false, released: false, active: 0 }
+}
+
+pub fn begin_frame(mut c: Context, x: i32, y: i32, down: bool, focused: bool) {
+    c.x = x
+    c.y = y
+    c.pressed = focused && down && !c.down
+    c.released = focused && !down && c.down
+    c.down = focused && down
+    if !focused { c.active = 0 }
+}
+
+pub fn hit(c: Context, x: i32, y: i32, w: i32, h: i32) -> bool {
+    c.x >= x && c.y >= y && c.x < x + w && c.y < y + h
+}
+
+pub fn interact(mut c: Context, id: i32, over: bool) -> bool {
+    assert id > 0
+    if c.pressed && over && c.active == 0 { c.active = id }
+    c.released && c.active == id && over
+}
+
+pub fn end_frame(mut c: Context) {
+    if !c.down { c.active = 0 }
+}
+
+test "half open bounds" {
+    let c = context()
+    begin_frame(mut c, 5, 7, false, true)
+    assert hit(c, 5, 7, 1, 1)
+    assert !hit(c, 0, 0, 5, 8)
+    assert !hit(c, 0, 0, 6, 7)
+}
+
+test "capture and release" {
+    let c = context()
+    begin_frame(mut c, 1, 1, true, true)
+    assert !interact(mut c, 1, true)
+    assert !interact(mut c, 2, true)
+    end_frame(mut c)
+    begin_frame(mut c, 1, 1, true, true)
+    assert !c.pressed
+    end_frame(mut c)
+    begin_frame(mut c, 1, 1, false, true)
+    assert !interact(mut c, 2, true)
+    assert interact(mut c, 1, true)
+    end_frame(mut c)
+    assert c.active == 0
+}
+
+test "focus loss cancels" {
+    let c = context()
+    begin_frame(mut c, 1, 1, true, true)
+    assert !interact(mut c, 1, true)
+    end_frame(mut c)
+    begin_frame(mut c, 1, 1, false, false)
+    assert !interact(mut c, 1, true)
+    assert c.active == 0
+}

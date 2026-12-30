@@ -1,0 +1,44 @@
+namespace bloodimgui
+
+pub extern service Window {
+    fn open() -> i32 = "bui_open"
+    fn frame() -> i32 = "bui_frame"
+    fn read(index: i32) -> i32 = "bui_read"
+    fn rect(x: i32, y: i32, w: i32, h: i32, rgb: i32) = "bui_rect"
+    fn label(x: i32, y: i32, text: std.ffi.CStr, rgb: i32, size: i32) = "bui_label"
+    fn present() -> i32 = "bui_present"
+    fn close() = "bui_close"
+}
+
+pub fn main() {
+    provide { Window } { demo() }
+}
+
+fn demo() needs { Window } {
+    assert Window.open() != 0
+    defer Window.close()
+    let c = context()
+    let enabled = false
+    let status = Window.frame()
+    while status > 0 {
+        begin_frame(mut c, Window.read(0), Window.read(1), Window.read(2) != 0, Window.read(3) != 0)
+        let x = Window.read(4) / 2 - 190
+        let y = Window.read(5) / 2 - 120
+        let over = hit(c, x + 24, y + 160, 332, 56)
+        if interact(mut c, 1, over) || Window.read(6) != 0 { enabled = !enabled }
+        let accent = if enabled { 0x61dfbf } else { 0xff647c }
+        Window.rect(0, 0, Window.read(4), Window.read(5), 0x101118)
+        Window.rect(x, y, 380, 240, 0x1c1e29)
+        Window.rect(x, y, 380, 4, accent)
+        Window.label(x + 24, y + 24, c"BLOODIMGUI     /     0.1.0", accent, 16)
+        Window.label(x + 24, y + 54, c"Immediate mode", 0xffffff, 36)
+        Window.label(x + 24, y + 108, c"Click or Space to toggle    /    Esc to exit", 0xb2b6cb, 17)
+        let fill = if c.active == 1 { 0xffffff } else if over { 0xd6dbff } else { accent }
+        Window.rect(x + 24, y + 160, 332, 56, fill)
+        Window.label(x + 44, y + 174, if enabled { c"Signal on" } else { c"Signal off" }, 0x101118, 21)
+        end_frame(mut c)
+        assert Window.present() != 0
+        status = Window.frame()
+    }
+    assert status == 0
+}

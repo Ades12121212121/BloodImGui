@@ -1,0 +1,12 @@
+Package {
+    name: "bloodimgui"
+    version: "0.1.0"
+    entry: "bloodimgui.main"
+    ffi: .Some { value: Ffi {
+        symbols: ["bui_*"]
+        windows: Link {
+            c_sources: ["win32.c"]
+            libs: ["user32", "gdi32"]
+        }
+    } }
+}
